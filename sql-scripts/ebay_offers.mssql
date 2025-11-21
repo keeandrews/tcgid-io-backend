@@ -1,0 +1,53 @@
+-- Table: public.ebay_offers
+
+-- DROP TABLE IF EXISTS public.ebay_offers;
+
+CREATE TABLE IF NOT EXISTS public.ebay_offers
+(
+    id uuid NOT NULL DEFAULT gen_random_uuid(),
+    sku uuid NOT NULL,
+    marketplace_id text COLLATE pg_catalog."default" NOT NULL,
+    format text COLLATE pg_catalog."default" NOT NULL,
+    category_id text COLLATE pg_catalog."default",
+    merchant_location_key text COLLATE pg_catalog."default",
+    listing_duration text COLLATE pg_catalog."default",
+    listing_start_date timestamp with time zone,
+    include_catalog_product_details boolean DEFAULT true,
+    listing_description text COLLATE pg_catalog."default",
+    payment_policy_id text COLLATE pg_catalog."default",
+    fulfillment_policy_id text COLLATE pg_catalog."default",
+    return_policy_id text COLLATE pg_catalog."default",
+    pricing_summary jsonb DEFAULT '{}'::jsonb,
+    quantity_limit_per_buyer integer,
+    available_quantity integer,
+    store_category_id text COLLATE pg_catalog."default",
+    store_category2_id text COLLATE pg_catalog."default",
+    best_offer_enabled boolean,
+    hide_buyer_details boolean,
+    tax_info jsonb DEFAULT '{}'::jsonb,
+    regulatory_info jsonb DEFAULT '{}'::jsonb,
+    active boolean NOT NULL DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ebay_offers_pkey PRIMARY KEY (id),
+    CONSTRAINT ebay_offers_sku_fkey FOREIGN KEY (sku)
+        REFERENCES public.ebay_ingestion (id) MATCH SIMPLE
+        ON UPDATE NO ACTION
+        ON DELETE NO ACTION,
+    CONSTRAINT ebay_offers_format_check CHECK (format = ANY (ARRAY['FIXED_PRICE'::text, 'AUCTION'::text]))
+)
+
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.ebay_offers
+    OWNER to appuser;
+
+-- Trigger: trg_ebay_offers_updated_at
+
+-- DROP TRIGGER IF EXISTS trg_ebay_offers_updated_at ON public.ebay_offers;
+
+CREATE OR REPLACE TRIGGER trg_ebay_offers_updated_at
+    BEFORE UPDATE 
+    ON public.ebay_offers
+    FOR EACH ROW
+    EXECUTE FUNCTION public.update_timestamp();

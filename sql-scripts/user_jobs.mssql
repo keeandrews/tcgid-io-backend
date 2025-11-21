@@ -1,0 +1,30 @@
+-- Table: public.user_jobs
+
+-- DROP TABLE IF EXISTS public.user_jobs;
+
+CREATE TABLE IF NOT EXISTS public.user_jobs
+(
+    id uuid NOT NULL DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    status user_job_status NOT NULL DEFAULT 'PENDING'::user_job_status,
+    description text COLLATE pg_catalog."default",
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    active boolean DEFAULT true,
+    CONSTRAINT user_jobs_pkey PRIMARY KEY (id)
+)
+
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.user_jobs
+    OWNER to appuser;
+
+-- Trigger: trg_user_jobs_updated_at
+
+-- DROP TRIGGER IF EXISTS trg_user_jobs_updated_at ON public.user_jobs;
+
+CREATE OR REPLACE TRIGGER trg_user_jobs_updated_at
+    BEFORE UPDATE 
+    ON public.user_jobs
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_updated_at();

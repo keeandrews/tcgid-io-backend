@@ -1,0 +1,59 @@
+-- Table: public.ebay_ingestion
+
+-- DROP TABLE IF EXISTS public.ebay_ingestion;
+
+CREATE TABLE IF NOT EXISTS public.ebay_ingestion
+(
+    id uuid NOT NULL DEFAULT uuid_generate_v4(),
+    user_id uuid NOT NULL,
+    sku text COLLATE pg_catalog."default" NOT NULL,
+    condition text COLLATE pg_catalog."default",
+    condition_description text COLLATE pg_catalog."default",
+    locale text COLLATE pg_catalog."default",
+    group_ids text[] COLLATE pg_catalog."default",
+    inventory_item_group_keys text[] COLLATE pg_catalog."default",
+    availability jsonb,
+    condition_descriptors jsonb,
+    package_weight_and_size jsonb,
+    product_aspects jsonb,
+    product_brand text COLLATE pg_catalog."default",
+    product_description text COLLATE pg_catalog."default",
+    product_ean text[] COLLATE pg_catalog."default",
+    product_epid text COLLATE pg_catalog."default",
+    product_image_urls text[] COLLATE pg_catalog."default",
+    product_isbn text[] COLLATE pg_catalog."default",
+    product_mpn text COLLATE pg_catalog."default",
+    product_subtitle text COLLATE pg_catalog."default",
+    product_title text COLLATE pg_catalog."default",
+    product_upc text[] COLLATE pg_catalog."default",
+    product_video_ids text[] COLLATE pg_catalog."default",
+    active boolean NOT NULL DEFAULT true,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    sync_id uuid,
+    CONSTRAINT ebay_ingestion_pkey PRIMARY KEY (id),
+    CONSTRAINT ebay_ingestion_user_sku_unique UNIQUE (user_id, sku)
+)
+
+TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS public.ebay_ingestion
+    OWNER to appuser;
+-- Index: idx_ebay_ingestion_user_sync
+
+-- DROP INDEX IF EXISTS public.idx_ebay_ingestion_user_sync;
+
+CREATE INDEX IF NOT EXISTS idx_ebay_ingestion_user_sync
+    ON public.ebay_ingestion USING btree
+    (user_id ASC NULLS LAST, sync_id ASC NULLS LAST)
+    TABLESPACE pg_default;
+
+-- Trigger: trg_set_ebay_ingestion_timestamp
+
+-- DROP TRIGGER IF EXISTS trg_set_ebay_ingestion_timestamp ON public.ebay_ingestion;
+
+CREATE OR REPLACE TRIGGER trg_set_ebay_ingestion_timestamp
+    BEFORE UPDATE 
+    ON public.ebay_ingestion
+    FOR EACH ROW
+    EXECUTE FUNCTION public.set_ebay_ingestion_timestamp();
